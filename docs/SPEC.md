@@ -481,7 +481,7 @@ Additional explicit append options SHALL remain in caller order and therefore co
 
 ### Requirement: Codex in the existing project sandbox
 
-The image SHALL install the official npm `@openai/codex` release pinned by `CODEX_VERSION` (currently `0.166.0`), preserving its native optional package and resources. The `codex` launcher SHALL forward caller arguments unchanged through the official package entrypoint. `run.sh` SHALL remain command-agnostic.
+The image SHALL install the official npm `@openai/codex` release pinned by `CODEX_VERSION` (currently `0.170.0`), preserving its native optional package and resources. The `codex` launcher SHALL forward caller arguments unchanged through the official package entrypoint. `run.sh` SHALL remain command-agnostic.
 
 Codex SHALL use independent project-home state under `~/.codex`, with file credential storage by default. Host Codex config and credentials SHALL NOT be copied or mounted. Tau and Codex SHALL be documented as mutually trusted same-UID processes able to access each other's local credentials. Device-auth login SHALL be documented separately from Tau's host login helper. Reset SHALL remove both agents' state with the project home volume.
 

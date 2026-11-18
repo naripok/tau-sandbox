@@ -60,7 +60,7 @@ def test_system_defaults_are_overridable_not_cli_flags():
 
 def test_image_installs_official_pinned_package_and_launcher():
     text = (ROOT / "Containerfile").read_text()
-    assert "ARG CODEX_VERSION=0.166.0" in text
+    assert "ARG CODEX_VERSION=0.170.0" in text
     assert 'npm install --prefix /opt/codex --ignore-scripts --no-audit --no-fund' in text
     assert '"@openai/codex@${CODEX_VERSION}"' in text
     assert "COPY config/codex-wrapper.py /usr/local/bin/codex" in text
@@ -100,8 +100,8 @@ def test_actual_pinned_cli_loads_system_config_and_managed_context(tmp_path):
     """Opt in with a downloaded official CLI; never read the real home."""
     cli = os.environ.get("CODEX_TEST_CLI")
     if not cli:
-        pytest.skip("set CODEX_TEST_CLI to official codex-cli 0.166.0")
-    assert subprocess.check_output([cli, "--version"], text=True).strip() == "codex-cli 0.166.0"
+        pytest.skip("set CODEX_TEST_CLI to official codex-cli 0.170.0")
+    assert subprocess.check_output([cli, "--version"], text=True).strip() == "codex-cli 0.170.0"
     if not shutil.which("bwrap"):
         pytest.skip("bwrap required to isolate /etc/codex without root")
     probe = subprocess.run(["bwrap", "--ro-bind", "/", "/", "--", "true"], capture_output=True)
@@ -118,6 +118,7 @@ def test_actual_pinned_cli_loads_system_config_and_managed_context(tmp_path):
     home.mkdir()
     result = subprocess.run([
         "bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--tmpfs", "/etc",
+        "--tmpfs", "/var/tmp",  # SQLite migrations need writable temporary space.
         "--ro-bind", str(config_dir), "/etc/codex", "--bind", str(home), str(home),
         "--", sys.executable, str(ROOT / "tests/codex_config_probe.py"), cli, str(home),
         str(ROOT / "config/APPEND_SYSTEM.md"),
