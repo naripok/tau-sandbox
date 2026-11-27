@@ -97,7 +97,7 @@ class TestSandboxBasics:
     def test_codex_installed_with_additive_context_and_defaults(self, tmp_path, sandbox_home):
         result = run_sandbox(tmp_path, sandbox_home, ["codex", "--version"])
         assert result.returncode == 0, result.stderr
-        assert "0.170.0" in result.stdout
+        assert "0.172.0" in result.stdout
         # No account or model call: verify built config and immutable context.
         (tmp_path / "codex_config_probe.py").write_text(
             (REPO_ROOT / "tests/codex_config_probe.py").read_text()

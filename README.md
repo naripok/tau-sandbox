@@ -84,7 +84,7 @@ The launcher rebuilds the image only when the image reference is missing from th
 
 ## Codex
 
-The image installs official `@openai/codex@0.170.0` under `/opt/codex`, including its architecture-specific optional native package and resources. The thin `codex` launcher forwards all arguments unchanged; `run.sh` remains command-agnostic.
+The image installs official `@openai/codex@0.172.0` under `/opt/codex`, including its architecture-specific optional native package and resources. The thin `codex` launcher forwards all arguments unchanged; `run.sh` remains command-agnostic.
 
 ```bash
 tau-sandbox codex login --device-auth
@@ -122,7 +122,7 @@ Other opt-ins use the corresponding keys in `config/codex-config.toml`. No manag
 
 Sandbox context is installed as managed **additive** `additional_developer_instructions` in `/etc/codex/requirements.toml`. It stays separate from built-in model instructions and user developer instructions; normal `AGENTS.md` discovery is preserved and no project instructions file is written. Unlike Tau's runtime-mounted reference, Codex's copy is generated at image build time: rebuild after context changes.
 
-Version updates: change `CODEX_VERSION` in `Containerfile`, verify the official npm package layout and the matching release's configuration/instruction semantics, update tests, then run `make build`. Startup update checks are disabled by default; use image rebuilds rather than `codex update`. Verified against [rust-v0.170.0](https://github.com/openai/codex/releases/tag/rust-v0.170.0): [config layering](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/config/src/loader/README.md), [requirements schema](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/config/src/config_requirements.rs), [separate managed developer context](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/core/src/context/world_state/managed_developer_instructions.rs), [feature registry](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/features/src/lib.rs), [bundled skill config](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/config/src/skills_config.rs), and [system-skill filtering](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/ext/skills/src/host_service.rs).
+Version updates: change `CODEX_VERSION` in `Containerfile`, verify the official npm package layout and the matching release's configuration/instruction semantics, update tests, then run `make build`. Startup update checks are disabled by default; use image rebuilds rather than `codex update`. Verified against [rust-v0.172.0](https://github.com/openai/codex/releases/tag/rust-v0.172.0): [config layering](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/config/src/loader/README.md), [requirements schema](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/config/src/config_requirements.rs), [separate managed developer context](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/core/src/context/world_state/managed_developer_instructions.rs), [feature registry](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/features/src/lib.rs), [bundled skill config](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/config/src/skills_config.rs), and [system-skill filtering](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/ext/skills/src/host_service.rs).
 
 ## Browser
 
@@ -419,7 +419,7 @@ The test suite covers:
 - **Security tests** — security flags, mount allowlist, dangerous-character rejection.
 - **Project-secret tests** — exact-directory mapping, paired-source sanity checks and reserved names, placeholder injection, and forwarding precedence.
 
-An optional account-free test exercises the actual pinned CLI's app-server JSON-RPC `config/read`, `configRequirements/read`, and `skills/list`, plus evaluated `features list`. It checks system defaults, user/CLI precedence, trusted project opt-in, own-skill discovery under `HOME/.agents/skills`, bundled-skill exclusion/re-enablement, structured user-input defaults/project opt-in, and separately loaded managed instructions. The user-input setting is checked through raw config layers and effective origins because the pinned RPC's `ToolsV2` projection exposes only web-search settings. Download official `@openai/codex@0.170.0` outside the repository, then run:
+An optional account-free test exercises the actual pinned CLI's app-server JSON-RPC `config/read`, `configRequirements/read`, and `skills/list`, plus evaluated `features list`. It checks system defaults, user/CLI precedence, trusted project opt-in, own-skill discovery under `HOME/.agents/skills`, bundled-skill exclusion/re-enablement, structured user-input defaults/project opt-in, and separately loaded managed instructions. The user-input setting is checked through raw config layers and effective origins because the pinned RPC's `ToolsV2` projection exposes only web-search settings. Download official `@openai/codex@0.172.0` outside the repository, then run:
 
 ```bash
 CODEX_TEST_CLI=/absolute/path/to/codex uv run pytest tests/test_codex.py

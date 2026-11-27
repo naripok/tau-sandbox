@@ -1,7 +1,7 @@
 """Account-free pinned CLI RPC probe shared by local opt-in and VM tests.
 
 No thread, model request, or login is created. Uses config/read,
-configRequirements/read and skills/list from rust-v0.170.0.
+configRequirements/read and skills/list from rust-v0.172.0.
 """
 import json
 import os
@@ -57,7 +57,7 @@ def main(cli, home, context_file):
     home = Path(home)
     home.mkdir(parents=True, exist_ok=True)
     context = Path(context_file).read_text()
-    assert subprocess.check_output([cli, "--version"], text=True).strip() == "codex-cli 0.170.0"
+    assert subprocess.check_output([cli, "--version"], text=True).strip() == "codex-cli 0.172.0"
     # This is the discovery path mounted read-only by run.sh in the VM.
     own_skill = home / ".agents/skills/sandbox-own-skill/SKILL.md"
     own_skill.parent.mkdir(parents=True, exist_ok=True)
