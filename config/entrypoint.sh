@@ -162,12 +162,46 @@ rm -rf -- "$TAU_ENTRYPOINT_SYNC_MANIFEST"
 mv "$TAU_ENTRYPOINT_MANIFEST_TMP" "$TAU_ENTRYPOINT_SYNC_MANIFEST"
 rm -rf -- "$TAU_ENTRYPOINT_LEGACY_BOOTSTRAP_MARKER"
 
-# Refresh only supported Codex config resources; auth and runtime state stay
-# in the project home. A fixed resource list also safely handles host removals.
+# Import host Codex settings while the guest copy remains unmodified. Codex
+# writes settings and project trust into the same file during normal use.
 TAU_ENTRYPOINT_CODEX_DIR="$TAU_ENTRYPOINT_HOME/.codex"
 TAU_ENTRYPOINT_CODEX_BOOTSTRAP=/etc/tau-sandbox/bootstrap/codex
 mkdir -p "$TAU_ENTRYPOINT_CODEX_DIR"
-for TAU_ENTRYPOINT_NAME in config.toml AGENTS.md AGENTS.override.md instructions.md skills rules prompts agents; do
+TAU_ENTRYPOINT_SOURCE="$TAU_ENTRYPOINT_CODEX_BOOTSTRAP/config.toml"
+TAU_ENTRYPOINT_DESTINATION="$TAU_ENTRYPOINT_CODEX_DIR/config.toml"
+TAU_ENTRYPOINT_MARKER="$TAU_ENTRYPOINT_CODEX_DIR/.host-config-config.toml"
+TAU_ENTRYPOINT_CODEX_UNMODIFIED=false
+if [ -f "$TAU_ENTRYPOINT_DESTINATION" ] && [ ! -L "$TAU_ENTRYPOINT_DESTINATION" ]; then
+    TAU_ENTRYPOINT_CODEX_CHECKSUM="$(sha256sum < "$TAU_ENTRYPOINT_DESTINATION")"
+    if [ -f "$TAU_ENTRYPOINT_MARKER" ] && [ ! -L "$TAU_ENTRYPOINT_MARKER" ] &&
+        [ "$TAU_ENTRYPOINT_CODEX_CHECKSUM" = "$(< "$TAU_ENTRYPOINT_MARKER")" ]; then
+        TAU_ENTRYPOINT_CODEX_UNMODIFIED=true
+    fi
+fi
+if [ -f "$TAU_ENTRYPOINT_SOURCE" ]; then
+    if { [ ! -e "$TAU_ENTRYPOINT_DESTINATION" ] && [ ! -L "$TAU_ENTRYPOINT_DESTINATION" ]; } ||
+        { [ "$TAU_ENTRYPOINT_CODEX_UNMODIFIED" = true ] &&
+            ! cmp -s "$TAU_ENTRYPOINT_SOURCE" "$TAU_ENTRYPOINT_DESTINATION"; }; then
+        TAU_ENTRYPOINT_CODEX_TEMP="$(mktemp "$TAU_ENTRYPOINT_CODEX_DIR/.config.toml.XXXXXX")"
+        cat "$TAU_ENTRYPOINT_SOURCE" > "$TAU_ENTRYPOINT_CODEX_TEMP"
+        mv -T -- "$TAU_ENTRYPOINT_CODEX_TEMP" "$TAU_ENTRYPOINT_DESTINATION"
+    fi
+    # Also adopt matching files from older images, whose markers were empty.
+    if [ -f "$TAU_ENTRYPOINT_DESTINATION" ] && [ ! -L "$TAU_ENTRYPOINT_DESTINATION" ] &&
+        cmp -s "$TAU_ENTRYPOINT_SOURCE" "$TAU_ENTRYPOINT_DESTINATION"; then
+        TAU_ENTRYPOINT_CODEX_TEMP="$(mktemp "$TAU_ENTRYPOINT_MARKER.XXXXXX")"
+        sha256sum < "$TAU_ENTRYPOINT_SOURCE" > "$TAU_ENTRYPOINT_CODEX_TEMP"
+        mv -T -- "$TAU_ENTRYPOINT_CODEX_TEMP" "$TAU_ENTRYPOINT_MARKER"
+    fi
+else
+    if [ "$TAU_ENTRYPOINT_CODEX_UNMODIFIED" = true ]; then
+        rm -f -- "$TAU_ENTRYPOINT_DESTINATION"
+    fi
+    rm -f -- "$TAU_ENTRYPOINT_MARKER"
+fi
+
+# Refresh other supported Codex resources. Auth and runtime state stay local.
+for TAU_ENTRYPOINT_NAME in AGENTS.md AGENTS.override.md instructions.md skills rules prompts agents; do
     TAU_ENTRYPOINT_SOURCE="$TAU_ENTRYPOINT_CODEX_BOOTSTRAP/$TAU_ENTRYPOINT_NAME"
     TAU_ENTRYPOINT_DESTINATION="$TAU_ENTRYPOINT_CODEX_DIR/$TAU_ENTRYPOINT_NAME"
     TAU_ENTRYPOINT_MARKER="$TAU_ENTRYPOINT_CODEX_DIR/.host-config-$TAU_ENTRYPOINT_NAME"

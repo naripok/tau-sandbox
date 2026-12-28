@@ -93,7 +93,7 @@ tau-sandbox codex exec "Review this codebase"
 tau-sandbox codex --sandbox read-only --ask-for-approval on-request
 ```
 
-Device authentication prints a URL and code to use in your host browser, avoiding an inbound guest callback. This documents the supported upstream login flow, not a completed authentication smoke test. Codex authentication and API requests through protected-secret substitution, including TLS trust and Responses WebSocket compatibility with the runtime proxy, have not yet been smoke-tested. Enable device-code login in your ChatGPT account security settings if required. Codex stores its own `~/.codex/auth.json` in the persistent project home (file credential storage by default), independently of Tau's `~/.tau/credentials.json`. `tau-login-openai` logs **Tau** in, not Codex. Host user Codex config is sourced from `~/.codex`; `TAU_CODEX_CONFIG_DIR` overrides this source. Project config is discovered directly in `/workspace` by Codex and is not copied into the sandbox home. Supported resources (`config.toml`, `AGENTS.md`, `AGENTS.override.md`, `instructions.md`, `skills`, `rules`, `prompts`, and `agents`) are snapshotted with symlinks dereferenced and refreshed into writable `~/.codex` on every start. Host-managed resources removed from the source are removed on restart; resources created only in the sandbox persist. Host Codex credentials, sessions, history, and other runtime state are never copied. Paths inside configuration must be valid inside the sandbox. Reset deletes both agents' local state.
+Device authentication prints a URL and code to use in your host browser, avoiding an inbound guest callback. This documents the supported upstream login flow, not a completed authentication smoke test. Codex authentication and API requests through protected-secret substitution, including TLS trust and Responses WebSocket compatibility with the runtime proxy, have not yet been smoke-tested. Enable device-code login in your ChatGPT account security settings if required. Codex stores its own `~/.codex/auth.json` in the persistent project home (file credential storage by default), independently of Tau's `~/.tau/credentials.json`. `tau-login-openai` logs **Tau** in, not Codex. Host user Codex config is sourced from `~/.codex`; `TAU_CODEX_CONFIG_DIR` overrides this source. Project config is discovered directly in `/workspace` by Codex and is not copied into the sandbox home. The launcher snapshots supported resources with symlinks dereferenced. It imports the host `config.toml` into writable `~/.codex` and applies host updates or removal while the guest file still matches the last import. Once the guest file changes, it takes precedence over later host changes and persists across restarts. To import the current host file again, move the guest file aside before restarting. Host copies of `AGENTS.md`, `AGENTS.override.md`, `instructions.md`, `skills`, `rules`, `prompts`, and `agents` are refreshed on startup, including removals. Resources created only in the sandbox persist. Host Codex credentials, sessions, history, and other runtime state are never copied. Paths inside configuration must be valid inside the sandbox. Reset deletes both agents' local state.
 
 The image enables `features.daemon_auto_start` for Codex's background app-server. After signing in to Codex with ChatGPT, run `codex remote-control start` inside a running sandbox, then select the sandbox in the Codex app. Keep the sandbox running while connected. Run `codex remote-control stop` to stop the server.
 
@@ -285,7 +285,7 @@ All config is controlled via environment variables:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `TAU_IMAGE` | `tau-agent-isolated` | Full image reference used by msb. Bypasses `.tau-packages` and automatic build/load. |
-| `TAU_CODEX_CONFIG_DIR` | `~/.codex` | Host Codex configuration resources refreshed at each start; auth and runtime state stay project-local. |
+| `TAU_CODEX_CONFIG_DIR` | `~/.codex` | Source for host Codex configuration imports and resource refreshes. |
 | `TAU_CONFIG_DIR` | `~/.tau` | Host user Tau config refreshed at each start. `credentials.json` stays project-local. |
 | `TAU_AGENTS_DIR` | `~/.agents` | Host `.agents` resources, mounted read-only at `/home/tau/.agents` |
 | `TAU_ENV_FILE` | `~/.env` | Env file whose variables are forwarded into the sandbox |
@@ -340,7 +340,7 @@ In addition to forwarded host variables, the entrypoint sets sandbox-specific de
 | `/home/tau/.tau/*` | Per-project home volume | Read-write |
 | `/etc/tau-sandbox/bootstrap/tau/*` | Existing host `~/.tau` entries | Read-only |
 | `/home/tau/.tau/credentials.json` | Per-project home volume | Read-write |
-| `/home/tau/.codex/` | Writable Codex config refreshed from host resources; project-local auth and sessions | Read-write |
+| `/home/tau/.codex/` | Writable Codex config with persistent guest settings, auth, and sessions | Read-write |
 | `/home/tau/.tau/sessions/` | Link to per-project volume | Read-write |
 | `/home/tau/.tau/logs/` | Link to per-project volume | Read-write |
 | `/var/lib/tau-sandbox/sessions/` | Sessions volume backing path | Read-write |

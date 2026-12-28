@@ -135,7 +135,8 @@ def test_docs_cover_codex_auth_and_shared_user_boundary():
         assert "mutually trusted" in text
 
 
-def test_codex_startup_refresh_preserves_local_state(tmp_path):
+@pytest.fixture
+def codex_bootstrap(tmp_path):
     text = (ROOT / "config/entrypoint.sh").read_text()
     block = text[text.index('TAU_ENTRYPOINT_CODEX_DIR='):text.index('# First-run shell setup.')]
     bootstrap = tmp_path / "bootstrap"
@@ -144,22 +145,59 @@ def test_codex_startup_refresh_preserves_local_state(tmp_path):
     home = tmp_path / "home"
     codex = home / ".codex"
     codex.mkdir(parents=True)
-    (codex / "auth.json").write_text("local credential")
-    (codex / "prompts").mkdir()
-    (codex / "prompts/local.md").write_text("local prompt")
-    (bootstrap / "config.toml").write_text("host config")
 
     def refresh():
         subprocess.run(['bash', '-c', 'set -euo pipefail\nTAU_ENTRYPOINT_HOME="$1"\n' + block,
                         'refresh', str(home)], check=True)
 
+    return bootstrap, codex, refresh
+
+
+def test_codex_startup_refreshes_unmodified_host_settings(codex_bootstrap):
+    bootstrap, codex, refresh = codex_bootstrap
+    source = bootstrap / "config.toml"
+    source.write_text("host config")
+    refresh()
+    assert (codex / "config.toml").read_text() == "host config"
+    source.write_text("updated host config")
+    refresh()
+    assert (codex / "config.toml").read_text() == "updated host config"
+    source.unlink()
+    refresh()
+    assert not (codex / "config.toml").exists()
+
+
+def test_codex_startup_refresh_preserves_local_state(codex_bootstrap):
+    bootstrap, codex, refresh = codex_bootstrap
+    (codex / "auth.json").write_text("local credential")
+    (codex / "prompts").mkdir()
+    (codex / "prompts/local.md").write_text("local prompt")
+    (bootstrap / "config.toml").write_text("host config")
+    (bootstrap / "instructions.md").write_text("host instructions")
+
     refresh()
     assert (codex / "config.toml").read_text() == "host config"
     (codex / "config.toml").write_text("session edit")
     refresh()
-    assert (codex / "config.toml").read_text() == "host config"
-    (bootstrap / "config.toml").unlink()
+    assert (codex / "config.toml").read_text() == "session edit"
+    (bootstrap / "config.toml").write_text("updated host config")
     refresh()
-    assert not (codex / "config.toml").exists()
+    assert (codex / "config.toml").read_text() == "session edit"
+    (bootstrap / "config.toml").unlink()
+    (bootstrap / "instructions.md").unlink()
+    refresh()
+    assert (codex / "config.toml").read_text() == "session edit"
+    assert not (codex / "instructions.md").exists()
     assert (codex / "auth.json").read_text() == "local credential"
     assert (codex / "prompts/local.md").read_text() == "local prompt"
+
+
+@pytest.mark.parametrize("legacy_marker", [False, True])
+def test_codex_startup_preserves_existing_config_without_a_baseline(codex_bootstrap, legacy_marker):
+    bootstrap, codex, refresh = codex_bootstrap
+    (codex / "config.toml").write_text("existing guest config")
+    (bootstrap / "config.toml").write_text("host config")
+    if legacy_marker:
+        (codex / ".host-config-config.toml").touch()
+    refresh()
+    assert (codex / "config.toml").read_text() == "existing guest config"
