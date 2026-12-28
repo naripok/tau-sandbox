@@ -48,6 +48,7 @@ def test_system_defaults_are_overridable_not_cli_flags():
         "skills": {"bundled": {"enabled": False}},
         "features": {
             "shell_tool": True, "unified_exec": True, "multi_agent": True,
+            "daemon_auto_start": True,
             **dict.fromkeys((
                 "apps", "plugins", "remote_plugin", "plugin_discovery_prefetch", "plugin_sharing",
                 "browser_use", "browser_use_external", "computer_use", "image_generation", "view_image",
@@ -60,7 +61,7 @@ def test_system_defaults_are_overridable_not_cli_flags():
 
 def test_image_installs_official_pinned_package_and_launcher():
     text = (ROOT / "Containerfile").read_text()
-    assert "ARG CODEX_VERSION=0.177.1" in text
+    assert "ARG CODEX_VERSION=0.180.0" in text
     assert 'npm install --prefix /opt/codex --ignore-scripts --no-audit --no-fund' in text
     assert '"@openai/codex@${CODEX_VERSION}"' in text
     assert "COPY config/codex-wrapper.py /usr/local/bin/codex" in text
@@ -100,8 +101,8 @@ def test_actual_pinned_cli_loads_system_config_and_managed_context(tmp_path):
     """Opt in with a downloaded official CLI; never read the real home."""
     cli = os.environ.get("CODEX_TEST_CLI")
     if not cli:
-        pytest.skip("set CODEX_TEST_CLI to official codex-cli 0.177.1")
-    assert subprocess.check_output([cli, "--version"], text=True).strip() == "codex-cli 0.177.1"
+        pytest.skip("set CODEX_TEST_CLI to official codex-cli 0.180.0")
+    assert subprocess.check_output([cli, "--version"], text=True).strip() == "codex-cli 0.180.0"
     if not shutil.which("bwrap"):
         pytest.skip("bwrap required to isolate /etc/codex without root")
     probe = subprocess.run(["bwrap", "--ro-bind", "/", "/", "--", "true"], capture_output=True)

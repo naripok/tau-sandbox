@@ -28,6 +28,7 @@ enabled = false
 # Keep native shell/file editing and task-agent equivalents. Other internal
 # runtime/protocol defaults are untouched; this is not a tool allowlist.
 [features]
+daemon_auto_start = true
 shell_tool = true
 unified_exec = true
 multi_agent = true
